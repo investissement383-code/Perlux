@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PERLUXE — Élégance au fil des perles</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Great+Vibes&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Bandeau supérieur -->
+  <div class="top-utility-bar">
+    <div class="container utility-inner">
+      <p id="topTagline" class="utility-tagline">Élégance au fil des perles.</p>
+      <p id="topShippingNote" class="utility-shipping">✈ Livraison partout dans le monde</p>
+      <div class="selectors-group">
+        <label class="sr-only" for="langSelect">Langue</label>
+        <select id="langSelect" class="mini-select" aria-label="Langue">
+          <option value="fr" selected>FR</option>
+          <option value="en">EN</option>
+        </select>
+
+        <label class="sr-only" for="currencySelect">Devise</label>
+        <select id="currencySelect" class="mini-select" aria-label="Devise">
+          <option value="XOF" selected>FCFA</option>
+          <option value="EUR">EUR (€)</option>
+          <option value="USD">USD ($)</option>
+          <option value="CNY">CNY (¥)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- En-tête principal -->
+  <header class="main-header" id="mainHeader">
+    <div class="container header-inner">
+      <button type="button" class="burger-btn" id="burgerBtn" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+
+      <a href="#accueil" class="brand-logo-link" data-page="accueil">
+        <img src="assets/logo-perluxe.png" alt="Logo officiel PERLUXE" class="brand-logo-img" id="officialLogoImg" onerror="this.style.display='none'; document.getElementById('fallbackLogo').style.display='flex';" />
+        <span id="fallbackLogo" class="brand-logo-fallback" style="display:none;">
+          <span class="logo-crown" aria-hidden="true">♛</span>
+          <span class="logo-text-wrap">
+            <span class="logo-name">PERLUXE</span>
+            <span class="logo-sub">Élégance au fil des perles.</span>
+          </span>
+        </span>
+      </a>
+
+      <nav class="main-nav" id="mainNav" aria-label="Navigation principale">
+        <a href="#accueil" class="nav-link active" data-page="accueil" data-i18n="nav_home">Accueil</a>
+        <a href="#boutique" class="nav-link" data-page="boutique" data-i18n="nav_shop">Boutique</a>
+        <a href="#collections" class="nav-link" data-page="collections" data-i18n="nav_collections">Collections</a>
+        <a href="#personnalisation" class="nav-link" data-page="personnalisation" data-i18n="nav_custom">Personnalisation</a>
+        <a href="#apropos" class="nav-link" data-page="apropos" data-i18n="nav_about">À propos</a>
+        <a href="#contact" class="nav-link" data-page="contact" data-i18n="nav_contact">Contact</a>
+        <a href="#faq-suivi" class="nav-link" data-page="faq-suivi" data-i18n="nav_faq_track">FAQ &amp; Suivi</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="openAdminBtn" title="Espace Administrateur" aria-label="Espace Administrateur">
+          <span class="icon-symbol">⚙</span>
+          <span class="admin-badge-dot" id="adminStatusDot" title="Mode local ou connecté"></span>
+        </button>
+
+        <button type="button" class="icon-btn cart-trigger" id="openCartBtn" aria-label="Panier">
+          <span class="icon-symbol">🛍</span>
+          <span class="cart-count" id="cartCount">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Notification -->
+  <div id="toastBanner" class="toast-banner" role="status" aria-live="polite"></div>
+
+  <!-- Conteneur principal des pages -->
+  <main id="appMain">
+    <!-- 1. ACCUEIL -->
+    <section id="page-accueil" class="page-view active">
+      <div class="hero-banner" id="heroBanner">
+        <div class="hero-overlay">
+          <div class="container hero-content">
+            <p class="hero-kicker" data-i18n="hero_kicker">BIJOUX &amp; ACCESSOIRES EN PERLES</p>
+            <h1 class="hero-title">PERLUXE</h1>
+            <p class="hero-script" id="heroScriptText">Élégance au fil des perles.</p>
+            <p class="hero-desc" id="heroDescText" data-i18n="hero_desc">
+              Des créations uniques, raffinées et intemporelles pour sublimer votre beauté.
+            </p>
+            <div class="hero-cta-row">
+              <button type="button" class="btn btn-gold" data-page="collections" data-i18n="hero_cta_collections">Découvrir nos collections →</button>
+              <button type="button" class="btn btn-outline-light" data-page="boutique" data-i18n="hero_cta_shop">Visiter la boutique</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barre des 6 catégories -->
+      <div class="categories-strip">
+        <div class="container categories-grid" id="homeCategoriesGrid"></div>
+      </div>
+
+      <!-- Collection mise en avant -->
+      <div class="section-ivory">
+        <div class="container featured-collection-box" id="homeFeaturedCollection"></div>
+      </div>
+
+      <!-- Meilleures ventes -->
+      <div class="section-champagne">
+        <div class="container">
+          <div class="section-header-center">
+            <h2 class="section-title" data-i18n="bestsellers_title">Nos Meilleures Ventes</h2>
+            <p class="section-subtitle" data-i18n="bestsellers_sub">Pièces d'exception sélectionnées pour leur éclat et leur finition artisanale.</p>
+          </div>
+          <div class="products-grid" id="bestsellersGrid"></div>
+        </div>
+      </div>
+
+      <!-- Bloc À propos rapide -->
+      <div class="section-dark about-highlight">
+        <div class="container about-highlight-grid">
+          <div class="about-highlight-text">
+            <h2 class="section-title gold-text" data-i18n="home_about_title">À propos de PERLUXE</h2>
+            <p class="lead-italic" data-i18n="home_about_lead">Plus qu'une marque, une signature.</p>
+            <p data-i18n="home_about_body">
+              PERLUXE incarne l'élégance, le raffinement et la féminité à travers des créations artisanales en perles d'exception, confectionnées avec soin au Bénin et expédiées à l'international.
+            </p>
+            <button type="button" class="btn btn-gold" data-page="apropos" data-i18n="learn_more">En savoir plus →</button>
+          </div>
+          <div class="pillars-list">
+            <div class="pillar-item">
+              <span class="pillar-icon">❖</span>
+              <div>
+                <h3 data-i18n="pillar_quality_title">Qualité Premium</h3>
+                <p data-i18n="pillar_quality_desc">Perles sélectionnées et montages soignés pour une tenue durable.</p>
+              </div>
+            </div>
+            <div class="pillar-item">
+              <span class="pillar-icon">✦</span>
+              <div>
+                <h3 data-i18n="pillar_order_title">Commande Directe &amp; WhatsApp</h3>
+                <p data-i18n="pillar_order_desc">Numéro de commande unique et accompagnement personnalisé sur WhatsApp.</p>
+              </div>
+            </div>
+            <div class="pillar-item">
+              <span class="pillar-icon">🌐</span>
+              <div>
+                <h3 data-i18n="pillar_intl_title">Livraison Internationale</h3>
+                <p data-i18n="pillar_intl_desc">Expéditions au Bénin, en Afrique et dans le monde entier.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. BOUTIQUE -->
+    <section id="page-boutique" class="page-view">
+      <div class="page-banner">
+        <div class="container">
+          <h1 class="page-title" data-i18n="shop_title">Boutique PERLUXE</h1>
+          <p class="page-sub" data-i18n="shop_sub">Tous les prix sont convertis automatiquement depuis notre tarif de référence en FCFA.</p>
+        </div>
+      </div>
+
+      <div class="section-ivory">
+        <div class="container">
+          <div class="shop-toolbar">
+            <div class="category-pills" id="shopCategoryPills"></div>
+            <div class="search-sort-group">
+              <input type="search" id="shopSearchInput" class="input-field" placeholder="Rechercher une création..." />
+              <select id="shopCollectionFilter" class="input-field">
+                <option value="all" data-i18n="all_collections">Toutes les collections</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="products-grid" id="shopProductsGrid"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. COLLECTIONS -->
+    <section id="page-collections" class="page-view">
+      <div class="page-banner">
+        <div class="container">
+          <h1 class="page-title" data-i18n="collections_title">Nos Collections</h1>
+          <p class="page-sub" data-i18n="collections_sub">Explorez l'univers de chaque collection et accédez directement aux pièces associées.</p>
+        </div>
+      </div>
+
+      <div class="section-ivory">
+        <div class="container" id="collectionsContainer"></div>
+      </div>
+    </section>
+
+    <!-- 4. PERSONNALISATION -->
+    <section id="page-personnalisation" class="page-view">
+      <div class="page-banner">
+        <div class="container">
+          <h1 class="page-title" data-i18n="custom_title">Création sur Mesure &amp; Personnalisation</h1>
+          <p class="page-sub" data-i18n="custom_sub">Choisissez vos perles, longueurs, teintes et finitions pour une pièce unique.</p>
+        </div>
+      </div>
+
+      <div class="section-champagne">
+        <div class="container custom-grid">
+          <div class="card-panel">
+            <h2 class="panel-heading" data-i18n="custom_form_title">Configurer votre demande</h2>
+            <form id="customRequestForm" class="form-stack">
+              <div class="form-row">
+                <label>
+                  <span data-i18n="field_fullname">Nom complet *</span>
+                  <input type="text" id="customName" class="input-field" required />
+                </label>
+                <label>
+                  <span data-i18n="field_whatsapp">Téléphone / WhatsApp *</span>
+                  <input type="tel" id="customPhone" class="input-field" placeholder="+229..." required />
+                </label>
+              </div>
+
+              <div class="form-row">
+                <label>
+                  <span data-i18n="field_category">Catégorie souhaitée *</span>
+                  <select id="customCategory" class="input-field"></select>
+                </label>
+                <label>
+                  <span data-i18n="custom_palette">Palette / Couleurs *</span>
+                  <input type="text" id="customColors" class="input-field" placeholder="Ivoire, Or champagne, Noir..." required />
+                </label>
+              </div>
+
+              <div class="form-row">
+                <label>
+                  <span data-i18n="custom_size">Taille / Tour de poignet ou de taille</span>
+                  <input type="text" id="customSize" class="input-field" placeholder="Ex. 17 cm, 85 cm, Taille unique..." />
+                </label>
+                <label>
+                  <span data-i18n="custom_occasion">Événement / Occasion</span>
+                  <input type="text" id="customOccasion" class="input-field" placeholder="Mariage, Cérémonie, Cadeau..." />
+                </label>
+              </div>
+
+              <label>
+                <span data-i18n="custom_notes">Détails &amp; inspirations</span>
+                <textarea id="customNotes" rows="4" class="input-field" placeholder="Décrivez vos préférences..."></textarea>
+              </label>
+
+              <button type="submit" class="btn btn-gold" data-i18n="custom_submit">Envoyer &amp; discuter sur WhatsApp</button>
+            </form>
+          </div>
+
+          <div class="card-panel dark-panel">
+            <h2 class="panel-heading gold-text" data-i18n="custom_guide_title">Comment se déroule le sur-mesure ?</h2>
+            <ul class="luxury-list">
+              <li data-i18n="custom_step_1">1. Vous indiquez la catégorie, les dimensions, les nuances et votre occasion.</li>
+              <li data-i18n="custom_step_2">2. La demande est enregistrée et transmise à l'atelier PERLUXE sur WhatsApp.</li>
+              <li data-i18n="custom_step_3">3. Nous validons ensemble le devis en FCFA (ou devise choisie) et le délai de confection.</li>
+              <li data-i18n="custom_step_4">4. Votre création est confectionnée avec soin et expédiée au Bénin ou à l'international.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. À PROPOS -->
+    <section id="page-apropos" class="page-view">
+      <div class="page-banner">
+        <div class="container">
+          <h1 class="page-title" data-i18n="about_page_title">À propos de PERLUXE</h1>
+          <p class="page-sub" data-i18n="about_page_sub">Savoir-faire artisanal, raffinement et rayonnement du Bénin vers le monde.</p>
+        </div>
+      </div>
+
+      <div class="section-ivory">
+        <div class="container about-story-grid">
+          <div class="card-panel">
+            <h2 class="panel-heading" data-i18n="about_story_heading">Notre histoire &amp; identité</h2>
+            <p id="aboutStoryText" data-i18n="about_story_p1">
+              Née d'une passion pour l'esthétique intemporelle et le travail minutieux des perles, PERLUXE crée des bijoux et accessoires qui allient noblesse des matières, élégance discrète et présence royale.
+            </p>
+            <p data-i18n="about_story_p2">
+              Chaque pièce — des bracelets et perles de taille aux couronnes, accessoires pour cheveux, chaînes de téléphone et coffrets cadeaux — est pensée pour sublimer chaque silhouette au quotidien comme lors des grands moments.
+            </p>
+          </div>
+          <div class="card-panel champagne-panel">
+            <h2 class="panel-heading" data-i18n="about_intl_heading">Présence au Bénin &amp; à l'international</h2>
+            <p data-i18n="about_intl_p1">
+              Basée au Bénin avec un service client réactif et une logistique adaptable, PERLUXE accompagne les clientes locales ainsi que la diaspora et les acheteurs internationaux en Afrique, en Europe, en Amérique et en Asie.
+            </p>
+            <p data-i18n="about_intl_p2">
+              Consultez les prix dans la monnaie de votre choix (FCFA, Euro, Dollar américain, Yuan chinois) et finalisez votre commande directement avec notre équipe sur WhatsApp.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. CONTACT -->
+    <section id="page-contact" class="page-view">
+      <div class="page-banner">
+        <div class="container">
+          <h1 class="page-title" data-i18n="contact_title">Contactez PERLUXE</h1>
+          <p class="page-sub" data-i18n="contact_sub">Une question sur une commande, une taille ou une livraison internationale ? Nous sommes à votre écoute.</p>
+        </div>
+      </div>
+
+      <div class="section-ivory">
+        <div class="container contact-grid">
+          <div class="card-panel">
+            <h2 class="panel-heading" data-i18n="contact_form_title">Envoyer un message</h2>
+            <form id="contactForm" class="form-stack">
+              <label>
+                <span data-i18n="field_fullname">Nom complet *</span>
+                <input type="text" id="contactName" class="input-field" required />
+              </label>
+              <label>
+                <span>Email *</span>
+                <input type="email" id="contactEmail" class="input-field" required />
+              </label>
+              <label>
+                <span data-i18n="field_whatsapp">Téléphone / WhatsApp</span>
+                <input type="tel" id="contactPhone" class="input-field" />
+              </label>
+              <label>
+                <span data-i18n="contact_message">Message *</span>
+                <textarea id="contactMessage" rows="4" class="input-field" required></textarea>
+              </label>
+              <button type="submit" class="btn btn-gold" data-i18n="contact_send">Envoyer le message</button>
+            </form>
+          </div>
+
+          <div class="card-panel dark-panel">
+            <h2 class="panel-heading gold-text" data-i18n="contact_direct_title">Coordonnées directes</h2>
+            <p><strong>WhatsApp officiel :</strong> <span id="displayWhatsappNumber">+229 01 98 24 62 59</span></p>
+            <p><strong>Zone principale :</strong> Bénin &amp; Livraison Internationale</p>
+            <p><strong>Devises acceptées :</strong> FCFA (référence), EUR, USD, CNY</p>
+            <a id="directWhatsappLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-gold" style="margin-top: 1rem;">
+              Ouvrir WhatsApp PERLUXE →
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. FAQ & SUIVI DES COMMANDES -->
+    <section id="page-faq-suivi" class="page-view">
+      <div class="page-banner">
+        <div class="container">
+          <h1 class="page-title" data-i18n="faq_track_title">FAQ &amp; Suivi des Commandes</h1>
+          <p class="page-sub" data-i18n="faq_track_sub">Vérifiez l'état de votre commande avec votre numéro unique ou consultez les réponses fréquentes.</p>
+        </div>
+      </div>
+
+      <div class="section-ivory">
+        <div class="container faq-track-grid">
+          <!-- Suivi de commande -->
+          <div class="card-panel champagne-panel">
+            <h2 class="panel-heading" data-i18n="track_heading">Suivre une commande</h2>
+            <p data-i18n="track_desc">Saisissez votre numéro de commande reçu lors de la validation (ex. <code>PRL-2026-1001</code>).</p>
+            <form id="trackOrderForm" class="track-form">
+              <input type="text" id="trackOrderInput" class="input-field" placeholder="Ex. PRL-2026-..." required />
+              <button type="submit" class="btn btn-dark" data-i18n="track_btn">Rechercher</button>
+            </form>
+            <div id="trackOrderResult" class="track-result-box"></div>
+          </div>
+
+          <!-- FAQ -->
+          <div class="card-panel">
+            <h2 class="panel-heading" data-i18n="faq_heading">Questions fréquentes</h2>
+            <div class="faq-list">
+              <details class="faq-item" open>
+                <summary>Comment fonctionne le paiement et la finalisation sur WhatsApp ?</summary>
+                <p>Vous composez votre panier, renseignez vos coordonnées et votre lieu de livraison, puis validez pour obtenir un numéro de commande unique. Un message récapitulatif s'ouvre sur WhatsApp afin de finaliser le règlement et l'expédition avec PERLUXE.</p>
+              </details>
+              <details class="faq-item">
+                <summary>Pourquoi les prix changent-ils selon la devise choisie ?</summary>
+                <p>Le prix de référence de chaque création est enregistré en FCFA. Lorsque vous sélectionnez l'Euro (€), le Dollar américain ($) ou le Yuan chinois (¥), les montants sont convertis automatiquement selon les taux configurés.</p>
+              </details>
+              <details class="faq-item">
+                <summary>Livrez-vous au Bénin et à l'étranger ?</summary>
+                <p>Oui. Nous organisons des livraisons locales au Bénin ainsi que des expéditions vers l'Afrique de l'Ouest/Centrale et l'international selon la zone et le mode d'envoi convenus sur WhatsApp.</p>
+              </details>
+              <details class="faq-item">
+                <summary>Comment choisir ma taille (bracelets, perles de taille, couronnes) ?</summary>
+                <p>Chaque fiche produit propose les tailles ou options disponibles, et notre page Personnalisation permet de préciser des mensurations sur mesure.</p>
+              </details>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Fiche Produit -->
+  <div class="modal-backdrop" id="productModal" aria-hidden="true">
+    <div class="modal-card modal-lg">
+      <button type="button" class="modal-close" id="closeProductModal" aria-label="Fermer">✕</button>
+      <div id="productModalBody" class="product-detail-layout"></div>
+    </div>
+  </div>
+
+  <!-- Tiroir Panier & Formulaire de Commande -->
+  <aside class="drawer-backdrop" id="cartDrawer" aria-hidden="true">
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <h2 data-i18n="cart_title">Votre Panier PERLUXE</h2>
+        <button type="button" class="modal-close" id="closeCartBtn" aria-label="Fermer">✕</button>
+      </div>
+
+      <div id="cartItemsContainer" class="drawer-body"></div>
+
+      <div class="drawer-footer" id="cartCheckoutSection">
+        <div class="cart-totals">
+          <div class="total-line">
+            <span data-i18n="subtotal_label">Sous-total</span>
+            <strong id="cartSubtotalDisplay">0 FCFA</strong>
+          </div>
+          <div class="total-line">
+            <span data-i18n="shipping_label">Livraison</span>
+            <strong id="cartShippingDisplay">0 FCFA</strong>
+          </div>
+          <div class="total-line grand-total">
+            <span data-i18n="total_label">Total estimé</span>
+            <strong id="cartGrandTotalDisplay">0 FCFA</strong>
+          </div>
+          <p class="ref-note" id="cartRefXofNote">Référence : 0 FCFA</p>
+        </div>
+
+        <form id="checkoutForm" class="form-stack checkout-form">
+          <h3 class="checkout-subhead" data-i18n="checkout_details_title">Coordonnées &amp; Livraison</h3>
+          <input type="text" id="custFullName" class="input-field" placeholder="Nom et prénom *" required />
+          <input type="tel" id="custPhone" class="input-field" placeholder="Numéro WhatsApp / Téléphone *" required />
+          <input type="email" id="custEmail" class="input-field" placeholder="Adresse e-mail (optionnel)" />
+
+          <select id="custShippingZone" class="input-field" required></select>
+          <input type="text" id="custCityCountry" class="input-field" placeholder="Ville &amp; Pays (ex. Cotonou, Bénin / Paris, France) *" required />
+          <input type="text" id="custAddress" class="input-field" placeholder="Adresse précise / Quartier / Repère *" required />
+          <textarea id="custOrderNote" rows="2" class="input-field" placeholder="Précisions (emballage cadeau, horaire, etc.)"></textarea>
+
+          <button type="submit" class="btn btn-gold btn-full" id="submitOrderBtn" data-i18n="submit_order_whatsapp">
+            Valider la commande &amp; ouvrir WhatsApp
+          </button>
+        </form>
+
+        <div id="orderConfirmationBox" class="order-confirmation-box" style="display:none;"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Modal / Espace Administrateur Privé -->
+  <div class="modal-backdrop" id="adminModal" aria-hidden="true">
+    <div class="modal-card modal-xl">
+      <div class="admin-top-bar">
+        <div>
+          <span class="admin-kicker">PERLUXE — BACK-OFFICE PRIVÉ</span>
+          <h2 class="admin-title">Espace Administrateur</h2>
+        </div>
+        <div class="admin-top-actions">
+          <span id="adminModeBadge" class="badge-mode">Mode démo local</span>
+          <button type="button" class="btn btn-outline-gold btn-sm" id="adminLogoutBtn" style="display:none;">Déconnexion</button>
+          <button type="button" class="modal-close" id="closeAdminModal" aria-label="Fermer">✕</button>
+        </div>
+      </div>
+
+      <!-- Connexion Administrateur -->
+      <div id="adminLoginView" class="admin-login-box">
+        <p class="admin-login-lead">
+          Connectez-vous avec votre compte administrateur Firebase (ou utilisez le mode démo local si Firebase n'est pas encore configuré).
+        </p>
+        <form id="adminLoginForm" class="form-stack" style="max-width:420px; margin:0 auto;">
+          <label>
+            <span>Email administrateur</span>
+            <input type="email" id="adminEmailInput" class="input-field" placeholder="admin@perluxe.com" required />
+          </label>
+          <label>
+            <span>Mot de passe</span>
+            <input type="password" id="adminPasswordInput" class="input-field" placeholder="••••••••" required />
+          </label>
+          <button type="submit" class="btn btn-gold btn-full">Accéder au tableau de bord</button>
+        </form>
+        <div class="demo-access-box" id="localDemoAdminBox">
+          <p>Pas encore relié à Firebase ?</p>
+          <button type="button" class="btn btn-dark btn-sm" id="enterLocalDemoAdminBtn">Ouvrir l'aperçu admin local</button>
+        </div>
+      </div>
+
+      <!-- Tableau de bord Administrateur -->
+      <div id="adminDashboardView" style="display:none;">
+        <div class="admin-tabs" role="tablist">
+          <button type="button" class="admin-tab active" data-admintab="stats">Ventes &amp; Statistiques</button>
+          <button type="button" class="admin-tab" data-admintab="orders">Commandes &amp; Clients</button>
+          <button type="button" class="admin-tab" data-admintab="products">Produits, Prix &amp; Stocks</button>
+          <button type="button" class="admin-tab" data-admintab="collections">Collections &amp; Contenus</button>
+        </div>
+
+        <!-- Onglet 1 : Ventes & Statistiques -->
+        <div class="admin-tab-panel active" id="admintab-stats">
+          <div class="stats-kpi-grid" id="adminKpiGrid"></div>
+          <div class="card-panel" style="margin-top:1.25rem;">
+            <h3>Répartition des ventes par catégorie (base FCFA)</h3>
+            <div id="adminCategoryStatsList" class="stats-bars-list"></div>
+          </div>
+        </div>
+
+        <!-- Onglet 2 : Commandes & Clients -->
+        <div class="admin-tab-panel" id="admintab-orders">
+          <div class="admin-toolbar-row">
+            <select id="adminOrderStatusFilter" class="input-field" style="max-width:260px;">
+              <option value="all">Tous les statuts</option>
+              <option value="en_attente_whatsapp">En attente WhatsApp</option>
+              <option value="confirmee">Confirmée</option>
+              <option value="en_preparation">En préparation</option>
+              <option value="expediee">Expédiée</option>
+              <option value="livree">Livrée</option>
+              <option value="annulee">Annulée</option>
+            </select>
+          </div>
+          <div class="table-responsive">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>N° Commande</th>
+                  <th>Client &amp; Contact</th>
+                  <th>Destination</th>
+                  <th>Articles</th>
+                  <th>Total (FCFA)</th>
+                  <th>Statut</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminOrdersTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Onglet 3 : Produits, Prix & Stocks -->
+        <div class="admin-tab-panel" id="admintab-products">
+          <div class="admin-two-col">
+            <form id="adminProductForm" class="card-panel form-stack">
+              <h3 id="productFormHeading">Ajouter un produit</h3>
+              <input type="hidden" id="prodEditId" />
+
+              <label>
+                <span>Nom du produit (FR) *</span>
+                <input type="text" id="prodNameFr" class="input-field" required />
+              </label>
+              <label>
+                <span>Nom du produit (EN) *</span>
+                <input type="text" id="prodNameEn" class="input-field" required />
+              </label>
+
+              <div class="form-row">
+                <label>
+                  <span>Catégorie *</span>
+                  <select id="prodCategory" class="input-field"></select>
+                </label>
+                <label>
+                  <span>Collection</span>
+                  <select id="prodCollection" class="input-field"></select>
+                </label>
+              </div>
+
+              <div class="form-row">
+                <label>
+                  <span>Prix de référence (FCFA) *</span>
+                  <input type="number" id="prodPriceXof" class="input-field" min="100" step="50" required />
+                </label>
+                <label>
+                  <span>Stock disponible *</span>
+                  <input type="number" id="prodStock" class="input-field" min="0" step="1" required />
+                </label>
+              </div>
+
+              <div class="form-row">
+                <label>
+                  <span>Tailles (séparées par virgule)</span>
+                  <input type="text" id="prodSizes" class="input-field" placeholder="S, M, L ou Unique" value="Unique" />
+                </label>
+                <label>
+                  <span>Couleurs (séparées par virgule)</span>
+                  <input type="text" id="prodColors" class="input-field" placeholder="Ivoire, Or, Champagne" value="Ivoire, Or" />
+                </label>
+              </div>
+
+              <label>
+                <span>URL de la photo</span>
+                <input type="url" id="prodImageUrl" class="input-field" placeholder="https://..." />
+              </label>
+
+              <label>
+                <span>Description (FR)</span>
+                <textarea id="prodDescFr" rows="2" class="input-field"></textarea>
+              </label>
+              <label>
+                <span>Description (EN)</span>
+                <textarea id="prodDescEn" rows="2" class="input-field"></textarea>
+              </label>
+
+              <label class="checkbox-inline">
+                <input type="checkbox" id="prodBestseller" />
+                <span>Mettre en avant dans « Nos Meilleures Ventes »</span>
+              </label>
+
+              <div class="btn-row">
+                <button type="submit" class="btn btn-gold">Enregistrer le produit</button>
+                <button type="button" class="btn btn-outline-dark" id="resetProductFormBtn">Réinitialiser</button>
+              </div>
+            </form>
+
+            <div class="card-panel">
+              <h3>Catalogue actuel</h3>
+              <div id="adminProductsList" class="admin-compact-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Onglet 4 : Collections, Devises & Contenus -->
+        <div class="admin-tab-panel" id="admintab-collections">
+          <div class="admin-two-col">
+            <form id="adminCollectionForm" class="card-panel form-stack">
+              <h3>Ajouter / Modifier une collection</h3>
+              <input type="hidden" id="colEditId" />
+              <label>
+                <span>Titre de la collection (FR) *</span>
+                <input type="text" id="colTitleFr" class="input-field" placeholder="Ex. Éclosion" required />
+              </label>
+              <label>
+                <span>Titre de la collection (EN) *</span>
+                <input type="text" id="colTitleEn" class="input-field" placeholder="Ex. Bloom" required />
+              </label>
+              <label>
+                <span>Accroche / Description (FR) *</span>
+                <textarea id="colDescFr" rows="2" class="input-field" required></textarea>
+              </label>
+              <label>
+                <span>Accroche / Description (EN) *</span>
+                <textarea id="colDescEn" rows="2" class="input-field" required></textarea>
+              </label>
+              <label>
+                <span>URL image de collection</span>
+                <input type="url" id="colImageUrl" class="input-field" placeholder="https://..." />
+              </label>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="colFeaturedHome" />
+                <span>Collection vedette sur l'Accueil</span>
+              </label>
+              <button type="submit" class="btn btn-gold">Enregistrer la collection</button>
+            </form>
+
+            <form id="adminSettingsForm" class="card-panel form-stack">
+              <h3>Paramètres boutique, WhatsApp &amp; Taux (depuis FCFA)</h3>
+              <label>
+                <span>Numéro WhatsApp PERLUXE (sans +)</span>
+                <input type="text" id="setWhatsappInput" class="input-field" />
+              </label>
+              <div class="form-row">
+                <label>
+                  <span>1 EUR en FCFA</span>
+                  <input type="number" step="0.01" id="rateEurInput" class="input-field" />
+                </label>
+                <label>
+                  <span>1 USD en FCFA</span>
+                  <input type="number" step="0.01" id="rateUsdInput" class="input-field" />
+                </label>
+                <label>
+                  <span>1 CNY en FCFA</span>
+                  <input type="number" step="0.01" id="rateCnyInput" class="input-field" />
+                </label>
+              </div>
+              <button type="submit" class="btn btn-dark">Sauvegarder les paramètres</button>
+              <hr class="divider-line" />
+              <h4>Collections existantes</h4>
+              <div id="adminCollectionsList" class="admin-compact-list"></div>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pied de page -->
+  <footer class="main-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <div class="footer-logo-row">
+          <img src="assets/logo-perluxe.png" alt="Logo officiel PERLUXE" class="footer-logo-img" onerror="this.style.display='none';" />
+          <span class="footer-brand-name">PERLUXE</span>
+        </div>
+        <p class="footer-tagline">Élégance au fil des perles.</p>
+        <p class="footer-copy">© 2026 PERLUXE. Tous droits réservés.</p>
+      </div>
+
+      <div>
+        <h3 data-i18n="footer_links">Liens utiles</h3>
+        <ul class="footer-links">
+          <li><a href="#accueil" data-page="accueil" data-i18n="nav_home">Accueil</a></li>
+          <li><a href="#boutique" data-page="boutique" data-i18n="nav_shop">Boutique</a></li>
+          <li><a href="#collections" data-page="collections" data-i18n="nav_collections">Collections</a></li>
+          <li><a href="#personnalisation" data-page="personnalisation" data-i18n="nav_custom">Personnalisation</a></li>
+          <li><a href="#apropos" data-page="apropos" data-i18n="nav_about">À propos</a></li>
+          <li><a href="#contact" data-page="contact" data-i18n="nav_contact">Contact</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 data-i18n="footer_info">Informations</h3>
+        <ul class="footer-links">
+          <li><a href="#faq-suivi" data-page="faq-suivi" data-i18n="nav_faq_track">FAQ &amp; Suivi des commandes</a></li>
+          <li><a href="#contact" data-page="contact" data-i18n="footer_shipping_info">Livraison Bénin &amp; International</a></li>
+          <li><a href="#personnalisation" data-page="personnalisation" data-i18n="footer_bespoke">Commandes personnalisées</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h3 data-i18n="footer_intl_box">International &amp; Devises</h3>
+        <p class="footer-small">Référence : FCFA (XOF)</p>
+        <p class="footer-small">Devises : FCFA · EUR · USD · CNY</p>
+        <p class="footer-small">Langues : Français · English</p>
+      </div>
+    </div>
+  </footer>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
