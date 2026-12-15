@@ -1,11 +1,8 @@
 import {
   firebaseConfig,
-  DEFAULT_STORE_SETTINGS,
-  SEED_COLLECTIONS,
-  SEED_PRODUCTS
+  DEFAULT_STORE_SETTINGS
 } from "./firebase-config.js";
 
-// Détection si Firebase est déjà configuré avec de vraies clés
 const isFirebaseConfigured =
   firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("REMPLACER_");
 
@@ -26,7 +23,6 @@ if (isFirebaseConfigured) {
   fbModules = { ...authMod, ...firestoreMod };
 }
 
-// Traductions FR / EN
 const I18N = {
   fr: {
     nav_home: "Accueil",
@@ -55,7 +51,6 @@ const I18N = {
     shop_title: "Boutique PERLUXE",
     shop_sub: "Tous les prix sont convertis automatiquement depuis notre tarif de référence en FCFA.",
     all_collections: "Toutes les collections",
-    all_categories: "Tout",
     collections_title: "Nos Collections",
     collections_sub: "Explorez l'univers de chaque collection et accédez directement aux pièces associées.",
     custom_title: "Création sur Mesure & Personnalisation",
@@ -133,7 +128,6 @@ const I18N = {
     shop_title: "PERLUXE Shop",
     shop_sub: "All prices convert automatically from our reference rate in FCFA.",
     all_collections: "All collections",
-    all_categories: "All",
     collections_title: "Our Collections",
     collections_sub: "Explore each collection and jump straight to its creations.",
     custom_title: "Bespoke & Custom Creations",
@@ -195,13 +189,12 @@ const ORDER_STATUS_LABELS = {
   annulee: { fr: "Annulée", en: "Cancelled" }
 };
 
-// État applicatif
 const STORAGE_KEYS = {
   lang: "perluxe_lang",
   currency: "perluxe_currency",
   cart: "perluxe_cart",
-  products: "perluxe_products",
-  collections: "perluxe_collections",
+  products: "perluxe_products_v2",
+  collections: "perluxe_collections_v2",
   orders: "perluxe_orders",
   settings: "perluxe_settings",
   localAdmin: "perluxe_local_admin"
@@ -211,8 +204,8 @@ let state = {
   lang: localStorage.getItem(STORAGE_KEYS.lang) || "fr",
   currency: localStorage.getItem(STORAGE_KEYS.currency) || "XOF",
   cart: JSON.parse(localStorage.getItem(STORAGE_KEYS.cart) || "[]"),
-  products: JSON.parse(localStorage.getItem(STORAGE_KEYS.products) || "null") || [...SEED_PRODUCTS],
-  collections: JSON.parse(localStorage.getItem(STORAGE_KEYS.collections) || "null") || [...SEED_COLLECTIONS],
+  products: JSON.parse(localStorage.getItem(STORAGE_KEYS.products) || "[]"),
+  collections: JSON.parse(localStorage.getItem(STORAGE_KEYS.collections) || "[]"),
   orders: JSON.parse(localStorage.getItem(STORAGE_KEYS.orders) || "[]"),
   settings: {
     ...DEFAULT_STORE_SETTINGS,
@@ -248,7 +241,6 @@ function showToast(msg) {
   showToast._t = setTimeout(() => el.classList.remove("show"), 2800);
 }
 
-// Conversion monétaire depuis le prix de référence en FCFA
 function convertFromXOF(priceXOF, targetCurrency = state.currency) {
   const xof = Number(priceXOF) || 0;
   if (targetCurrency === "XOF") return Math.round(xof);
@@ -290,7 +282,30 @@ function getCollectionDesc(col) {
   return state.lang === "fr" ? col.descFr || col.descEn : col.descEn || col.descFr;
 }
 
-// Synchronisation Firestore si configuré
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ""));
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function deleteProductById(id, reasonMessage = "Article supprimé") {
+  state.products = state.products.filter((item) => item.id !== id);
+  saveLocalState();
+  renderAll();
+  renderAdminProducts();
+  showToast(reasonMessage);
+  if (isFirebaseConfigured && db) {
+    try {
+      await fbModules.deleteDoc(fbModules.doc(db, "products", id));
+    } catch (err) {
+      console.warn(err.message);
+    }
+  }
+}
+
 async function syncFromFirestore() {
   if (!isFirebaseConfigured || !db) return;
   try {
@@ -309,14 +324,10 @@ async function syncFromFirestore() {
     }
 
     const prodsSnap = await getDocs(collection(db, "products"));
-    if (!prodsSnap.empty) {
-      state.products = prodsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    }
+    state.products = prodsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
 
     const colsSnap = await getDocs(collection(db, "collections"));
-    if (!colsSnap.empty) {
-      state.collections = colsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    }
+    state.collections = colsSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
 
     if (state.adminUser) {
       const ordersSnap = await getDocs(collection(db, "orders"));
@@ -330,7 +341,6 @@ async function syncFromFirestore() {
   }
 }
 
-// Navigation entre les 7 pages
 function navigateTo(pageId, filterCat = null, filterCol = null) {
   if (filterCat) state.selectedCategory = filterCat;
   if (filterCol) state.selectedCollection = filterCol;
@@ -348,7 +358,6 @@ function navigateTo(pageId, filterCat = null, filterCol = null) {
   renderShop();
 }
 
-// Traductions
 function applyTranslations() {
   document.documentElement.lang = state.lang;
   const dict = I18N[state.lang] || I18N.fr;
@@ -372,7 +381,6 @@ function applyTranslations() {
   }
 }
 
-// Rendu Accueil, Boutique, Collections
 function renderHome() {
   const catGrid = document.getElementById("homeCategoriesGrid");
   catGrid.innerHTML = state.settings.categories
@@ -397,37 +405,60 @@ function renderHome() {
     featuredBox.innerHTML = `
       <div>
         <p class="featured-col-script">${getCollectionTitle(featuredCol)}</p>
-        <p style="margin-bottom:1.4rem; color:var(--ink-muted);">${getCollectionDesc(featuredCol)}</p>
+        <p style="margin-bottom:1.4rem;">${getCollectionDesc(featuredCol)}</p>
         <button type="button" class="btn btn-dark" id="exploreFeaturedColBtn">
           ${state.lang === "fr" ? "Explorer la collection →" : "Explore collection →"}
         </button>
       </div>
       <div>
-        <img src="${featuredCol.imageUrl}" alt="${getCollectionTitle(featuredCol)}" class="featured-col-img" />
+        ${
+          featuredCol.imageUrl
+            ? `<img src="${featuredCol.imageUrl}" alt="${getCollectionTitle(featuredCol)}" class="featured-col-img" />`
+            : `<div class="empty-media-slot">${state.lang === "fr" ? "Ajoutez la photo de cette collection dans l'espace administrateur." : "Add this collection's photo in the admin panel."}</div>`
+        }
       </div>
     `;
     document.getElementById("exploreFeaturedColBtn")?.addEventListener("click", () => {
       navigateTo("boutique", "all", featuredCol.id);
     });
+  } else {
+    featuredBox.innerHTML = `
+      <div class="empty-media-slot" style="grid-column:1/-1;">
+        ${state.lang === "fr" ? "Aucune collection ajoutée pour le moment. Ajoutez vos collections dans l'espace administrateur." : "No collections added yet. Add collections in the admin panel."}
+      </div>
+    `;
   }
 
   const bestGrid = document.getElementById("bestsellersGrid");
-  const bestsellers = state.products.filter((p) => p.bestseller);
-  const listToShow = bestsellers.length ? bestsellers : state.products.slice(0, 4);
+  const bestsellers = state.products.filter((p) => p.bestseller && Number(p.stock) > 0);
+  const listToShow = bestsellers.length ? bestsellers : state.products.filter((p) => Number(p.stock) > 0).slice(0, 4);
+  if (!listToShow.length) {
+    bestGrid.innerHTML = `<div class="empty-media-slot" style="grid-column:1/-1;">${
+      state.lang === "fr"
+        ? "Aucun article disponible pour le moment. Ajoutez vos articles avec photo, prix et stock dans l'espace administrateur."
+        : "No items available yet. Add items with photo, price, and stock in the admin panel."
+    }</div>`;
+    return;
+  }
   bestGrid.innerHTML = listToShow.map((p) => buildProductCardHTML(p)).join("");
   bindProductCardEvents(bestGrid);
 }
 
 function buildProductCardHTML(prod) {
-  const outOfStock = (Number(prod.stock) || 0) <= 0;
+  const stockNum = Number(prod.stock) || 0;
+  const outOfStock = stockNum <= 0;
   const stockLabel = outOfStock
-    ? state.lang === "fr" ? "Rupture" : "Out of stock"
-    : state.lang === "fr" ? `En stock (${prod.stock})` : `In stock (${prod.stock})`;
+    ? state.lang === "fr" ? "Stock épuisé" : "Out of stock"
+    : state.lang === "fr" ? `En stock (${stockNum})` : `In stock (${stockNum})`;
 
   return `
     <article class="product-card">
       <div class="product-img-wrap" data-open-product="${prod.id}">
-        <img src="${prod.imageUrl || "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=800&q=80"}" alt="${getProductName(prod)}" loading="lazy" />
+        ${
+          prod.imageUrl
+            ? `<img src="${prod.imageUrl}" alt="${getProductName(prod)}" loading="lazy" />`
+            : `<div class="empty-media-slot" style="border:none; min-height:100%; width:100%;">${state.lang === "fr" ? "Photo à ajouter dans l'admin" : "Photo to add in admin"}</div>`
+        }
         <span class="stock-pill ${outOfStock ? "out" : ""}">${stockLabel}</span>
       </div>
       <div class="product-body">
@@ -504,7 +535,11 @@ function renderShop() {
 
   const grid = document.getElementById("shopProductsGrid");
   if (!filtered.length) {
-    grid.innerHTML = `<p>${state.lang === "fr" ? "Aucune création ne correspond à ce filtre." : "No items match this filter."}</p>`;
+    grid.innerHTML = `<div class="empty-media-slot" style="grid-column:1/-1;">${
+      state.lang === "fr"
+        ? "Aucun article affiché. Ajoutez vos articles dans l'espace administrateur."
+        : "No items displayed. Add items in the admin panel."
+    }</div>`;
     return;
   }
   grid.innerHTML = filtered.map((p) => buildProductCardHTML(p)).join("");
@@ -513,6 +548,15 @@ function renderShop() {
 
 function renderCollections() {
   const container = document.getElementById("collectionsContainer");
+  if (!state.collections.length) {
+    container.innerHTML = `<div class="empty-media-slot">${
+      state.lang === "fr"
+        ? "Aucune collection enregistrée. Créez vos collections dans l'espace administrateur."
+        : "No collections saved yet. Create collections in the admin panel."
+    }</div>`;
+    return;
+  }
+
   container.innerHTML = state.collections
     .map((col) => {
       const colProducts = state.products.filter((p) => p.collectionId === col.id);
@@ -521,14 +565,14 @@ function renderCollections() {
           <div class="collection-header-bar">
             <div>
               <h2 style="margin:0; font-family:'Cormorant Garamond',serif; font-size:1.9rem;">${getCollectionTitle(col)}</h2>
-              <p style="margin:0.25rem 0 0; color:var(--ink-muted); font-size:0.88rem;">${getCollectionDesc(col)}</p>
+              <p style="margin:0.25rem 0 0; font-size:0.88rem;">${getCollectionDesc(col)}</p>
             </div>
             <button type="button" class="btn btn-dark btn-sm" data-view-col="${col.id}">
               ${state.lang === "fr" ? "Filtrer en boutique →" : "View in shop →"}
             </button>
           </div>
           <div class="products-grid">
-            ${colProducts.length ? colProducts.map((p) => buildProductCardHTML(p)).join("") : `<p style="font-size:0.85rem; color:var(--ink-muted);">${state.lang === "fr" ? "Pièces à venir dans cette collection." : "Pieces coming soon in this collection."}</p>`}
+            ${colProducts.length ? colProducts.map((p) => buildProductCardHTML(p)).join("") : `<div class="empty-media-slot" style="grid-column:1/-1;">${state.lang === "fr" ? "Aucune pièce associée à cette collection." : "No pieces linked to this collection yet."}</div>`}
           </div>
         </div>
       `;
@@ -541,7 +585,6 @@ function renderCollections() {
   bindProductCardEvents(container);
 }
 
-// Fiche Produit Modale
 function openProductModal(productId) {
   const prod = state.products.find((p) => p.id === productId);
   if (!prod) return;
@@ -550,22 +593,27 @@ function openProductModal(productId) {
   const body = document.getElementById("productModalBody");
   const sizes = prod.sizes?.length ? prod.sizes : ["Unique"];
   const colors = prod.colors?.length ? prod.colors : ["Standard"];
-  const outOfStock = (Number(prod.stock) || 0) <= 0;
+  const stockNum = Number(prod.stock) || 0;
+  const outOfStock = stockNum <= 0;
 
   body.innerHTML = `
     <div>
-      <img src="${prod.imageUrl}" alt="${getProductName(prod)}" class="product-detail-img" />
+      ${
+        prod.imageUrl
+          ? `<img src="${prod.imageUrl}" alt="${getProductName(prod)}" class="product-detail-img" />`
+          : `<div class="empty-media-slot" style="min-height:280px;">${state.lang === "fr" ? "Aucune photo associée à cet article." : "No photo linked to this item."}</div>`
+      }
     </div>
     <div class="form-stack">
       <span class="product-cat-label">${getCategoryLabel(prod.category)}</span>
       <h2 style="margin:0; font-family:'Cormorant Garamond',serif; font-size:1.9rem;">${getProductName(prod)}</h2>
       <div style="font-size:1.25rem; font-weight:700;">${formatPriceFromXOF(prod.priceXOF)}</div>
-      <div style="font-size:0.78rem; color:var(--ink-muted);">
+      <div style="font-size:0.78rem;">
         ${outOfStock
-          ? (state.lang === "fr" ? "Indisponible / Rupture de stock" : "Out of stock")
-          : (state.lang === "fr" ? `Disponible (${prod.stock} en stock)` : `Available (${prod.stock} in stock)`)}
+          ? (state.lang === "fr" ? "Stock épuisé" : "Out of stock")
+          : (state.lang === "fr" ? `Disponible (${stockNum} en stock)` : `Available (${stockNum} in stock)`)}
       </div>
-      <p style="margin:0; font-size:0.88rem; color:var(--ink-muted);">${getProductDesc(prod)}</p>
+      <p style="margin:0; font-size:0.88rem;">${getProductDesc(prod)}</p>
 
       <label>
         <span>${state.lang === "fr" ? "Taille / Option" : "Size / Option"}</span>
@@ -583,7 +631,7 @@ function openProductModal(productId) {
 
       <label>
         <span>${state.lang === "fr" ? "Quantité" : "Quantity"}</span>
-        <input type="number" id="modalQtyInput" class="input-field" min="1" max="${Math.max(1, Number(prod.stock) || 1)}" value="1" />
+        <input type="number" id="modalQtyInput" class="input-field" min="1" max="${Math.max(1, stockNum)}" value="1" />
       </label>
 
       <button type="button" class="btn btn-gold btn-full" id="modalAddToCartBtn" ${outOfStock ? "disabled" : ""}>
@@ -603,7 +651,6 @@ function openProductModal(productId) {
   modal.classList.add("open");
 }
 
-// Panier & Commande WhatsApp
 function addToCart(prod, size, color, qty) {
   const existing = state.cart.find(
     (item) => item.productId === prod.id && item.size === size && item.color === color
@@ -616,7 +663,7 @@ function addToCart(prod, size, color, qty) {
       nameFr: prod.nameFr,
       nameEn: prod.nameEn,
       priceXOF: Number(prod.priceXOF) || 0,
-      imageUrl: prod.imageUrl,
+      imageUrl: prod.imageUrl || "",
       size,
       color,
       qty
@@ -652,7 +699,7 @@ function renderCart() {
 
   const container = document.getElementById("cartItemsContainer");
   if (!state.cart.length) {
-    container.innerHTML = `<p style="color:var(--ink-muted); font-size:0.88rem;">${
+    container.innerHTML = `<p style="font-size:0.88rem;">${
       state.lang === "fr" ? "Votre panier est vide pour le moment." : "Your bag is currently empty."
     }</p>`;
   } else {
@@ -660,10 +707,14 @@ function renderCart() {
       .map(
         (item, idx) => `
         <div class="cart-item-row">
-          <img src="${item.imageUrl}" alt="${state.lang === "fr" ? item.nameFr : item.nameEn}" class="cart-item-img" />
+          ${
+            item.imageUrl
+              ? `<img src="${item.imageUrl}" alt="${state.lang === "fr" ? item.nameFr : item.nameEn}" class="cart-item-img" />`
+              : `<div class="cart-item-img" style="display:grid; place-items:center; font-size:0.65rem;">PERLUXE</div>`
+          }
           <div style="flex:1;">
             <div style="font-weight:600; font-size:0.86rem;">${state.lang === "fr" ? item.nameFr : item.nameEn}</div>
-            <div style="font-size:0.75rem; color:var(--ink-muted);">${item.size} · ${item.color}</div>
+            <div style="font-size:0.75rem;">${item.size} · ${item.color}</div>
             <div style="font-size:0.82rem; font-weight:600; margin-top:0.2rem;">
               ${formatPriceFromXOF(item.priceXOF * item.qty)}
             </div>
@@ -700,7 +751,7 @@ function renderCart() {
 
     container.querySelectorAll("[data-cart-rm]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const i = Number(btn.dataset.cartRom ?? btn.dataset.cartRm);
+        const i = Number(btn.dataset.cartRm);
         state.cart.splice(i, 1);
         saveLocalState();
         renderCart();
@@ -810,7 +861,7 @@ async function handleOrderSubmit(e) {
   confBox.style.display = "block";
   confBox.innerHTML = `
     <p style="margin:0 0 0.4rem;"><strong>${state.lang === "fr" ? "Numéro de commande unique :" : "Unique order number:"}</strong> <code>${orderNumber}</code></p>
-    <p style="margin:0 0 0.7rem; color:var(--ink-muted);">
+    <p style="margin:0 0 0.7rem;">
       ${state.lang === "fr"
         ? "Votre commande est enregistrée. Finalisez maintenant les détails sur WhatsApp :"
         : "Your order is saved. Finalize details on WhatsApp:"}
@@ -823,7 +874,6 @@ async function handleOrderSubmit(e) {
   window.open(waUrl, "_blank", "noopener,noreferrer");
 }
 
-// Suivi de commande
 function handleTrackOrder(e) {
   e.preventDefault();
   const code = document.getElementById("trackOrderInput").value.trim().toUpperCase();
@@ -831,7 +881,7 @@ function handleTrackOrder(e) {
   const found = state.orders.find((o) => (o.orderNumber || "").toUpperCase() === code);
 
   if (!found) {
-    box.innerHTML = `<span style="color:#991b1b;">${
+    box.innerHTML = `<span>${
       state.lang === "fr"
         ? `Aucune commande trouvée avec le numéro ${code}.`
         : `No order found with number ${code}.`
@@ -848,7 +898,6 @@ function handleTrackOrder(e) {
   `;
 }
 
-// Formulaires Personnalisation & Contact
 function handleCustomRequest(e) {
   e.preventDefault();
   const name = document.getElementById("customName").value.trim();
@@ -887,7 +936,6 @@ function handleContactForm(e) {
   );
 }
 
-// Espace Administrateur
 function canAccessAdmin() {
   return Boolean(state.adminUser || state.localAdminActive);
 }
@@ -961,7 +1009,7 @@ function renderAdminStats() {
             <span>${c.fr}</span>
             <strong>${val.toLocaleString("fr-FR")} FCFA</strong>
           </div>
-          <div style="height:7px; background:#ebe4d5; border-radius:999px; overflow:hidden; margin-top:0.25rem;">
+          <div style="height:7px; background:rgba(197,155,39,0.2); border-radius:999px; overflow:hidden; margin-top:0.25rem;">
             <div style="width:${pct}%; height:100%; background:var(--gold);"></div>
           </div>
         </div>
@@ -984,13 +1032,13 @@ function renderAdminOrders() {
     .map(
       (o) => `
       <tr>
-        <td><strong>${o.orderNumber}</strong><br><span style="font-size:0.72rem; color:var(--ink-muted);">${(o.createdAt || "").slice(0, 10)}</span></td>
+        <td><strong>${o.orderNumber}</strong><br><span style="font-size:0.72rem;">${(o.createdAt || "").slice(0, 10)}</span></td>
         <td>
           <strong>${o.customer?.fullName || ""}</strong><br>
           <span>${o.customer?.phone || ""}</span><br>
           <span style="font-size:0.72rem;">${o.customer?.email || ""}</span>
         </td>
-        <td>${o.customer?.cityCountry || ""}<br><span style="font-size:0.72rem; color:var(--ink-muted);">${o.customer?.address || ""}</span></td>
+        <td>${o.customer?.cityCountry || ""}<br><span style="font-size:0.72rem;">${o.customer?.address || ""}</span></td>
         <td>${(o.items || []).map((i) => `${i.nameFr} (${i.size}/${i.color}) x${i.qty}`).join("<br>")}</td>
         <td><strong>${Number(o.baseTotalXOF || 0).toLocaleString("fr-FR")} FCFA</strong></td>
         <td>
@@ -1042,26 +1090,38 @@ function renderAdminProducts() {
     .map((c) => `<option value="${c.id}">${c.fr}</option>`)
     .join("");
 
-  colSel.innerHTML = state.collections
-    .map((c) => `<option value="${c.id}">${c.titleFr}</option>`)
-    .join("");
+  colSel.innerHTML = state.collections.length
+    ? state.collections.map((c) => `<option value="${c.id}">${c.titleFr}</option>`).join("")
+    : `<option value="">Aucune collection</option>`;
 
   const listEl = document.getElementById("adminProductsList");
+  if (!state.products.length) {
+    listEl.innerHTML = `<div class="empty-media-slot">Aucun article enregistré. Utilisez le formulaire ci-contre pour ajouter votre premier article.</div>`;
+    return;
+  }
+
   listEl.innerHTML = state.products
-    .map(
-      (p) => `
-      <div class="compact-row-item">
-        <div>
-          <strong>${p.nameFr}</strong> <span style="color:var(--ink-muted);">(${getCategoryLabel(p.category)})</span><br>
-          <span>${Number(p.priceXOF).toLocaleString("fr-FR")} FCFA · Stock : <strong>${p.stock}</strong></span>
+    .map((p) => {
+      const stockVal = Number(p.stock) || 0;
+      const outLabel = stockVal <= 0 ? " · <strong>Stock épuisé</strong>" : "";
+      return `
+        <div class="compact-row-item">
+          <div style="display:flex; gap:0.65rem; align-items:center;">
+            ${p.imageUrl ? `<img src="${p.imageUrl}" alt="${p.nameFr}" style="width:46px; height:46px; object-fit:cover; border-radius:4px; border:1px solid var(--border-gold);" />` : ""}
+            <div>
+              <strong>${p.nameFr}</strong> <span>(${getCategoryLabel(p.category)})</span><br>
+              <span>${Number(p.priceXOF).toLocaleString("fr-FR")} FCFA · Stock : <strong>${stockVal}</strong>${outLabel}</span>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-outline-dark btn-sm" data-edit-prod="${p.id}">Modifier</button>
+            <button type="button" class="btn btn-dark btn-sm" data-del-prod="${p.id}">
+              ${stockVal <= 0 ? "Supprimer (stock fini)" : "Supprimer"}
+            </button>
+          </div>
         </div>
-        <div class="btn-row">
-          <button type="button" class="btn btn-outline-dark btn-sm" data-edit-prod="${p.id}">Modifier</button>
-          <button type="button" class="btn btn-outline-dark btn-sm" data-del-prod="${p.id}">Suppr.</button>
-        </div>
-      </div>
-    `
-    )
+      `;
+    })
     .join("");
 
   listEl.querySelectorAll("[data-edit-prod]").forEach((btn) => {
@@ -1073,12 +1133,13 @@ function renderAdminProducts() {
       document.getElementById("prodNameFr").value = p.nameFr || "";
       document.getElementById("prodNameEn").value = p.nameEn || "";
       document.getElementById("prodCategory").value = p.category || "bracelets";
-      document.getElementById("prodCollection").value = p.collectionId || state.collections[0]?.id || "";
+      document.getElementById("prodCollection").value = p.collectionId || "";
       document.getElementById("prodPriceXof").value = p.priceXOF || 0;
       document.getElementById("prodStock").value = p.stock ?? 0;
       document.getElementById("prodSizes").value = (p.sizes || []).join(", ");
       document.getElementById("prodColors").value = (p.colors || []).join(", ");
-      document.getElementById("prodImageUrl").value = p.imageUrl || "";
+      document.getElementById("prodImageUrl").value = (p.imageUrl || "").startsWith("data:") ? "" : (p.imageUrl || "");
+      document.getElementById("prodImageUrl").dataset.existingDataUrl = (p.imageUrl || "").startsWith("data:") ? p.imageUrl : "";
       document.getElementById("prodDescFr").value = p.descFr || "";
       document.getElementById("prodDescEn").value = p.descEn || "";
       document.getElementById("prodBestseller").checked = Boolean(p.bestseller);
@@ -1086,29 +1147,35 @@ function renderAdminProducts() {
   });
 
   listEl.querySelectorAll("[data-del-prod]").forEach((btn) => {
-    btn.addEventListener("click", async () => {
-      const id = btn.dataset.delProd;
-      state.products = state.products.filter((item) => item.id !== id);
-      saveLocalState();
-      renderAll();
-      renderAdminProducts();
-      showToast("Produit supprimé");
-      if (isFirebaseConfigured && db) {
-        try {
-          await fbModules.deleteDoc(fbModules.doc(db, "products", id));
-        } catch (err) {
-          console.warn(err.message);
-        }
-      }
+    btn.addEventListener("click", () => {
+      deleteProductById(btn.dataset.delProd, "Article supprimé du catalogue");
     });
   });
 }
 
 async function handleAdminProductSubmit(e) {
   e.preventDefault();
+  const stockNum = Math.max(0, parseInt(document.getElementById("prodStock").value, 10) || 0);
   const editId = document.getElementById("prodEditId").value.trim();
-  const id = editId || `prd-${Date.now()}`;
 
+  // Si le stock est mis à 0 sur un article existant, le supprimer automatiquement
+  if (stockNum <= 0 && editId) {
+    await deleteProductById(editId, "Stock à 0 : article supprimé automatiquement");
+    resetProductForm();
+    return;
+  }
+
+  const fileInput = document.getElementById("prodImageFile");
+  const urlInput = document.getElementById("prodImageUrl");
+  let finalImageUrl = urlInput.value.trim();
+
+  if (fileInput && fileInput.files && fileInput.files[0]) {
+    finalImageUrl = await readFileAsDataUrl(fileInput.files[0]);
+  } else if (!finalImageUrl && urlInput.dataset.existingDataUrl) {
+    finalImageUrl = urlInput.dataset.existingDataUrl;
+  }
+
+  const id = editId || `prd-${Date.now()}`;
   const productData = {
     id,
     nameFr: document.getElementById("prodNameFr").value.trim(),
@@ -1116,7 +1183,7 @@ async function handleAdminProductSubmit(e) {
     category: document.getElementById("prodCategory").value,
     collectionId: document.getElementById("prodCollection").value,
     priceXOF: Math.max(0, Number(document.getElementById("prodPriceXof").value) || 0),
-    stock: Math.max(0, parseInt(document.getElementById("prodStock").value, 10) || 0),
+    stock: stockNum,
     sizes: document
       .getElementById("prodSizes")
       .value.split(",")
@@ -1127,9 +1194,7 @@ async function handleAdminProductSubmit(e) {
       .value.split(",")
       .map((c) => c.trim())
       .filter(Boolean),
-    imageUrl:
-      document.getElementById("prodImageUrl").value.trim() ||
-      "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=800&q=80",
+    imageUrl: finalImageUrl,
     descFr: document.getElementById("prodDescFr").value.trim(),
     descEn: document.getElementById("prodDescEn").value.trim(),
     bestseller: document.getElementById("prodBestseller").checked
@@ -1157,6 +1222,8 @@ async function handleAdminProductSubmit(e) {
 function resetProductForm() {
   document.getElementById("adminProductForm").reset();
   document.getElementById("prodEditId").value = "";
+  const urlInput = document.getElementById("prodImageUrl");
+  if (urlInput) delete urlInput.dataset.existingDataUrl;
   document.getElementById("productFormHeading").textContent = "Ajouter un produit";
 }
 
@@ -1167,6 +1234,11 @@ function renderAdminCollectionsAndSettings() {
   document.getElementById("rateCnyInput").value = state.settings.currencyRatesFromXOF.CNY;
 
   const colList = document.getElementById("adminCollectionsList");
+  if (!state.collections.length) {
+    colList.innerHTML = `<div class="empty-media-slot">Aucune collection ajoutée.</div>`;
+    return;
+  }
+
   colList.innerHTML = state.collections
     .map(
       (c) => `
@@ -1213,9 +1285,7 @@ async function handleCollectionSubmit(e) {
     titleEn: document.getElementById("colTitleEn").value.trim(),
     descFr: document.getElementById("colDescFr").value.trim(),
     descEn: document.getElementById("colDescEn").value.trim(),
-    imageUrl:
-      document.getElementById("colImageUrl").value.trim() ||
-      "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=1000&q=80",
+    imageUrl: document.getElementById("colImageUrl").value.trim(),
     featuredHome
   };
 
@@ -1280,7 +1350,6 @@ function renderAll() {
   updateContactDisplay();
 }
 
-// Événements globaux
 function initEvents() {
   document.querySelectorAll("[data-page]").forEach((el) => {
     el.addEventListener("click", (ev) => {
@@ -1319,7 +1388,6 @@ function initEvents() {
 
   document.getElementById("custShippingZone").addEventListener("change", renderCart);
 
-  // Panier
   const cartDrawer = document.getElementById("cartDrawer");
   document.getElementById("openCartBtn").addEventListener("click", () => cartDrawer.classList.add("open"));
   document.getElementById("closeCartBtn").addEventListener("click", () => cartDrawer.classList.remove("open"));
@@ -1327,20 +1395,17 @@ function initEvents() {
     if (e.target === cartDrawer) cartDrawer.classList.remove("open");
   });
 
-  // Modal produit
   const prodModal = document.getElementById("productModal");
   document.getElementById("closeProductModal").addEventListener("click", () => prodModal.classList.remove("open"));
   prodModal.addEventListener("click", (e) => {
     if (e.target === prodModal) prodModal.classList.remove("open");
   });
 
-  // Formulaires
   document.getElementById("checkoutForm").addEventListener("submit", handleOrderSubmit);
   document.getElementById("trackOrderForm").addEventListener("submit", handleTrackOrder);
   document.getElementById("customRequestForm").addEventListener("submit", handleCustomRequest);
   document.getElementById("contactForm").addEventListener("submit", handleContactForm);
 
-  // Admin modal
   const adminModal = document.getElementById("adminModal");
   document.getElementById("openAdminBtn").addEventListener("click", () => {
     renderAdminUI();
@@ -1413,7 +1478,6 @@ function initEvents() {
   document.getElementById("adminSettingsForm").addEventListener("submit", handleSettingsSubmit);
 }
 
-// Peupler catégorie sur formulaire Personnalisation
 const customCatSelect = document.getElementById("customCategory");
 if (customCatSelect) {
   customCatSelect.innerHTML = state.settings.categories
